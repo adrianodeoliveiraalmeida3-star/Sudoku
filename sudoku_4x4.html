@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sudoku 4×4 — Adriano & Danillo</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #ffffff;
+      --bg-2:      #f5f5f3;
+      --bg-3:      #ebebea;
+      --text:      #1a1a1a;
+      --text-2:    #6b6b6b;
+      --text-3:    #9b9b9b;
+      --border:    rgba(0,0,0,0.12);
+      --border-md: rgba(0,0,0,0.28);
+      --blue-bg:   #e8f0fb;
+      --blue-text: #1a56b0;
+      --red-text:  #c0392b;
+      --radius:    8px;
+      --radius-lg: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg:        #1c1c1e;
+        --bg-2:      #2c2c2e;
+        --bg-3:      #3a3a3c;
+        --text:      #f2f2f7;
+        --text-2:    #aeaeb2;
+        --text-3:    #636366;
+        --border:    rgba(255,255,255,0.10);
+        --border-md: rgba(255,255,255,0.25);
+        --blue-bg:   #1c3557;
+        --blue-text: #82b4f5;
+        --red-text:  #ff6b6b;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg-2);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    #app {
+      background: var(--bg);
+      border-radius: var(--radius-lg);
+      border: 0.5px solid var(--border);
+      padding: 2rem;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    /* HEADER */
+    #header { margin-bottom: 1.5rem; }
+    #header h1 {
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--text);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    #authors {
+      font-size: 11px;
+      color: var(--text-3);
+      margin-top: 4px;
+      line-height: 1.5;
+    }
+
+    /* SCREENS */
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* MENU BUTTONS */
+    .menu-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 13px 16px;
+      margin-bottom: 8px;
+      font-size: 14px;
+      font-weight: 400;
+      background: var(--bg);
+      border: 0.5px solid var(--border-md);
+      color: var(--text);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .menu-btn:hover { background: var(--bg-2); }
+    .menu-btn:active { transform: scale(0.98); }
+    .menu-btn.primary {
+      background: var(--text);
+      color: var(--bg);
+      border-color: transparent;
+    }
+    .menu-btn.primary:hover { opacity: 0.85; }
+
+    /* RULES */
+    .rule-item {
+      font-size: 13px;
+      color: var(--text-2);
+      padding: 9px 0;
+      border-bottom: 0.5px solid var(--border);
+      line-height: 1.5;
+    }
+    .rule-item:last-child { border-bottom: none; }
+    .rule-num { font-weight: 500; color: var(--text); margin-right: 6px; }
+
+    /* TIMER */
+    #timer {
+      font-size: 12px;
+      color: var(--text-2);
+      margin-bottom: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* BOARD */
+    #board {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 3px;
+      margin-bottom: 1rem;
+    }
+
+    .cell {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(20px, 8vw, 34px);
+      font-weight: 400;
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: 4px;
+      cursor: pointer;
+      color: var(--text);
+      transition: background 0.1s;
+      user-select: none;
+    }
+    .cell.fixed     { font-weight: 500; }
+    .cell.user-val  { color: var(--blue-text); }
+    .cell.selected  { background: var(--blue-bg); color: var(--blue-text); }
+    .cell.highlight { background: var(--bg-2); }
+    .cell.error     { color: var(--red-text); }
+    .cell.b-right   { border-right: 2px solid var(--border-md) !important; }
+    .cell.b-bottom  { border-bottom: 2px solid var(--border-md) !important; }
+
+    /* NUMPAD */
+    #numpad {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 1rem;
+    }
+    .num-btn {
+      padding: 12px 0;
+      font-size: 20px;
+      font-weight: 400;
+      background: var(--bg);
+      border: 0.5px solid var(--border-md);
+      color: var(--text);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: background 0.1s, transform 0.1s;
+    }
+    .num-btn:hover  { background: var(--bg-2); }
+    .num-btn:active { transform: scale(0.95); }
+
+    /* GAME CONTROLS */
+    #game-controls { display: flex; gap: 8px; }
+    .ctrl-btn {
+      flex: 1;
+      padding: 10px;
+      font-size: 13px;
+      background: var(--bg);
+      border: 0.5px solid var(--border-md);
+      color: var(--text);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+    .ctrl-btn:hover { background: var(--bg-2); }
+    .ctrl-btn.danger { color: var(--red-text); }
+
+    /* MSG */
+    #msg {
+      font-size: 12px;
+      color: var(--text-2);
+      margin-top: 10px;
+      min-height: 16px;
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    /* WIN */
+    #win-box { text-align: center; padding: 2rem 0; }
+    #win-box h2 { font-size: 20px; font-weight: 500; color: var(--text); margin-bottom: 8px; }
+    #win-box p  { font-size: 13px; color: var(--text-2); margin-bottom: 1.5rem; }
+
+    /* RESPONSIVE */
+    @media (max-width: 420px) {
+      #app { padding: 1.25rem; border-radius: 0; border: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="app">
+  <div id="header">
+    <h1>Sudoku 4×4</h1>
+    <div id="authors">
+      Prof. Eugênio da Silva<br>
+      Adriano de Oliveira Almeida &amp; Danillo Mena do Couto
+    </div>
+  </div>
+
+  <!-- MENU -->
+  <div id="screen-menu" class="screen active">
+    <button class="menu-btn primary" onclick="go('game')">▶ Iniciar Jogo</button>
+    <button class="menu-btn"         onclick="go('rules')">Regras</button>
+  </div>
+
+  <!-- REGRAS -->
+  <div id="screen-rules" class="screen">
+    <div class="rule-item"><span class="rule-num">1.</span>O tabuleiro possui 4 linhas e 4 colunas.</div>
+    <div class="rule-item"><span class="rule-num">2.</span>Complete o tabuleiro com números de 1 a 4.</div>
+    <div class="rule-item"><span class="rule-num">3.</span>Não pode repetir números na mesma linha.</div>
+    <div class="rule-item"><span class="rule-num">4.</span>Não pode repetir números na mesma coluna.</div>
+    <div class="rule-item"><span class="rule-num">5.</span>Não pode repetir números no mesmo bloco 2×2.</div>
+    <div class="rule-item"><span class="rule-num">6.</span>Os zeros são espaços vazios — células a preencher.</div>
+    <div class="rule-item"><span class="rule-num">7.</span>Boa Sorte.</div>
+    <br>
+    <button class="menu-btn" onclick="go('menu')">← Voltar</button>
+  </div>
+
+  <!-- JOGO -->
+  <div id="screen-game" class="screen">
+    <div id="timer">00:00</div>
+    <div id="board"></div>
+    <div id="numpad"></div>
+    <div id="game-controls">
+      <button class="ctrl-btn"        onclick="apagar()">Apagar</button>
+      <button class="ctrl-btn danger" onclick="go('menu')">Sair</button>
+    </div>
+    <div id="msg"></div>
+  </div>
+
+  <!-- VITÓRIA -->
+  <div id="screen-win" class="screen">
+    <div id="win-box">
+      <h2>Parabéns!</h2>
+      <p id="win-msg">Sudoku concluído com sucesso!</p>
+      <button class="menu-btn primary" onclick="go('game')">Jogar Novamente</button>
+      <button class="menu-btn"         onclick="go('menu')">Menu Principal</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* -------------------------------------------------------
+     CONFIGURAÇÕES — portadas do configs.txt do projeto C
+     Prof. Eugênio da Silva
+     Adriano de Oliveira Almeida & Danillo Mena do Couto
+  ------------------------------------------------------- */
+  const CONFIGS = [
+    [[1,0,3,0],[0,4,0,2],[2,0,4,0],[0,3,0,1]],
+    [[4,0,0,2],[0,3,1,0],[0,4,2,0],[1,0,0,3]],
+    [[1,0,0,2],[0,2,1,0],[0,1,2,0],[2,0,0,1]],
+    [[0,3,2,0],[2,0,0,3],[3,0,0,2],[0,2,3,0]],
+    [[1,0,0,0],[0,0,2,1],[2,1,0,0],[0,0,0,2]],
+    [[0,0,3,2],[3,2,0,0],[0,0,2,3],[2,3,0,0]],
+    [[0,0,0,2],[0,2,0,0],[0,0,1,0],[3,0,0,0]],
+  ];
+
+  const N = 4, SUB = 2;
+  let puzzle = [], fixo = [], tabuleiro = [];
+  let selected = null, timerSec = 0, timerInt = null;
+
+  /* --- NAVEGAÇÃO DE TELAS --- */
+  function go(screen) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + screen).classList.add('active');
+    if (screen === 'game') iniciarJogo();
+    if (screen === 'menu') clearInterval(timerInt);
+  }
+
+  /* --- INICIAR JOGO (espelho de iniciar_jogo() em C) --- */
+  function iniciarJogo() {
+    clearInterval(timerInt);
+    timerSec = 0; atualizarTimer(); selected = null;
+
+    /* escolher_config_aleatoria */
+    const idx = Math.floor(Math.random() * CONFIGS.length);
+    puzzle    = CONFIGS[idx].map(r => [...r]);
+    tabuleiro = puzzle.map(r => [...r]);
+
+    /* matriz fixo[][] */
+    fixo = puzzle.map(r => r.map(v => v !== 0));
+
+    setMsg('');
+    renderBoard();
+    renderNumpad();
+    timerInt = setInterval(() => { timerSec++; atualizarTimer(); }, 1000);
+  }
+
+  function atualizarTimer() {
+    const m = String(Math.floor(timerSec / 60)).padStart(2, '0');
+    const s = String(timerSec % 60).padStart(2, '0');
+    document.getElementById('timer').textContent = m + ':' + s;
+  }
+
+  /* --- RENDERIZAR TABULEIRO --- */
+  function renderBoard() {
+    const board = document.getElementById('board');
+    board.innerHTML = '';
+    for (let i = 0; i < N; i++) {
+      for (let j = 0; j < N; j++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+
+        /* bordas de bloco 2×2 */
+        if ((j + 1) % SUB === 0 && j < N - 1) cell.classList.add('b-right');
+        if ((i + 1) % SUB === 0 && i < N - 1) cell.classList.add('b-bottom');
+
+        const v = tabuleiro[i][j];
+        if (fixo[i][j])      cell.classList.add('fixed');
+        else if (v !== 0)    cell.classList.add('user-val');
+        if (v !== 0)         cell.textContent = v;
+
+        /* destaque de seleção */
+        if (selected) {
+          const [si, sj] = selected;
+          if (i === si && j === sj) {
+            cell.classList.add('selected');
+          } else if (
+            i === si || j === sj ||
+            (Math.floor(i/SUB) === Math.floor(si/SUB) &&
+             Math.floor(j/SUB) === Math.floor(sj/SUB))
+          ) {
+            cell.classList.add('highlight');
+          }
+        }
+
+        cell.onclick = () => { selected = [i, j]; renderBoard(); };
+        board.appendChild(cell);
+      }
+    }
+  }
+
+  /* --- NUMPAD --- */
+  function renderNumpad() {
+    const np = document.getElementById('numpad');
+    np.innerHTML = '';
+    for (let n = 1; n <= N; n++) {
+      const btn = document.createElement('button');
+      btn.className = 'num-btn';
+      btn.textContent = n;
+      btn.onclick = () => jogar(n);
+      np.appendChild(btn);
+    }
+  }
+
+  /* --- JOGAR (espelho da lógica do while em iniciar_jogo()) --- */
+  function jogar(valor) {
+    if (!selected) { setMsg('Selecione uma célula primeiro.'); return; }
+    const [l, c] = selected;
+    if (fixo[l][c])             { setMsg('Essa posição não pode ser alterada!'); return; }
+    if (!jogadaValida(l, c, valor)) { setMsg('Movimento inválido — número já existe na linha, coluna ou bloco.'); return; }
+
+    tabuleiro[l][c] = valor;
+    setMsg('');
+    renderBoard();
+
+    if (tabuleiroCompleto() && verificarSolucao()) {
+      clearInterval(timerInt);
+      const m = String(Math.floor(timerSec / 60)).padStart(2, '0');
+      const s = String(timerSec % 60).padStart(2, '0');
+      document.getElementById('win-msg').textContent =
+        'Sudoku concluído com sucesso em ' + m + ':' + s + '!';
+      go('win');
+    }
+  }
+
+  function apagar() {
+    if (!selected) { setMsg('Selecione uma célula primeiro.'); return; }
+    const [l, c] = selected;
+    if (fixo[l][c]) { setMsg('Essa posição não pode ser alterada!'); return; }
+    tabuleiro[l][c] = 0;
+    setMsg('');
+    renderBoard();
+  }
+
+  /* --- jogada_valida() — idêntica ao C --- */
+  function jogadaValida(linha, coluna, valor) {
+    for (let i = 0; i < N; i++) {
+      if (tabuleiro[linha][i] === valor)  return false;
+      if (tabuleiro[i][coluna] === valor) return false;
+    }
+    const sr = Math.floor(linha  / SUB) * SUB;
+    const sc = Math.floor(coluna / SUB) * SUB;
+    for (let r = sr; r < sr + SUB; r++)
+      for (let c = sc; c < sc + SUB; c++)
+        if (tabuleiro[r][c] === valor) return false;
+    return true;
+  }
+
+  /* --- tabuleiro_completo() --- */
+  function tabuleiroCompleto() {
+    return tabuleiro.every(r => r.every(v => v !== 0));
+  }
+
+  /* --- verificar_solucao() --- */
+  function verificarSolucao() {
+    for (let i = 0; i < N; i++) {
+      const v = new Set();
+      for (let j = 0; j < N; j++) { if (v.has(tabuleiro[i][j])) return false; v.add(tabuleiro[i][j]); }
+    }
+    for (let j = 0; j < N; j++) {
+      const v = new Set();
+      for (let i = 0; i < N; i++) { if (v.has(tabuleiro[i][j])) return false; v.add(tabuleiro[i][j]); }
+    }
+    return true;
+  }
+
+  function setMsg(t) { document.getElementById('msg').textContent = t; }
+
+  /* --- TECLADO (setas + 1-4 + backspace) --- */
+  document.addEventListener('keydown', e => {
+    if (e.key >= '1' && e.key <= '4') { jogar(parseInt(e.key)); return; }
+    if (e.key === 'Backspace' || e.key === 'Delete') { apagar(); return; }
+    if (selected && ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) {
+      let [r, c] = selected;
+      if (e.key === 'ArrowUp')    r = Math.max(0, r - 1);
+      if (e.key === 'ArrowDown')  r = Math.min(N - 1, r + 1);
+      if (e.key === 'ArrowLeft')  c = Math.max(0, c - 1);
+      if (e.key === 'ArrowRight') c = Math.min(N - 1, c + 1);
+      selected = [r, c]; renderBoard(); e.preventDefault();
+    }
+  });
+</script>
+</body>
+</html>
